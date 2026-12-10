@@ -239,7 +239,7 @@ async function dibujar(){if(!map)return;
  for(const c of capas)map.removeLayer(c);capas=[];
  texto('estado',rutas.length?'Cargando recorridos…':'Elegí hasta tres recorridos para compararlos.');
  const detalles=await Promise.allSettled(rutas.map(pedirDetalle));if(id!==renderId)return;
- const limites=L.latLngBounds([]);let total=0,falta=0,fallos=0,parciales=0;const codigos=[];
+ const limites=L.latLngBounds([]);let total=0,falta=0,fallos=0,parciales=0;const codigos=[],ubicaciones=new Set();
  rutas.forEach((r,i)=>{
   if(detalles[i].status!=='fulfilled'){fallos++;return}
   const {tramos,paradas}=detalles[i].value;
@@ -252,7 +252,7 @@ async function dibujar(){if(!map)return;
   }
   total+=paradas.length;
   codigos.push(new Set(paradas.map(p=>p.codigo)));
-  for(const p of paradas){const punto=[p.lat,p.lon];
+  for(const p of paradas){const punto=[p.lat,p.lon]; ubicaciones.add(JSON.stringify([p.codigo,...punto]));
    const m=L.circleMarker(punto,{radius:enfocado?4.8:3,color:colores[i],weight:1.4,fillColor:'#fff',fillOpacity:enfocado?.95:.3}).addTo(map);
    m.bindPopup(crearPopup(`${r.linea} · ${Number.isInteger(p.orden)?p.orden+'. ':''}${p.nombre} · ${p.codigo} · ${Number.isInteger(p.orden)?'Secuencia: '+p.fuente:p.fuente}${p.ubicacion?' · Ubicación: '+p.ubicacion:''}`));capas.push(m);
    if(enfocado)limites.extend(punto);
@@ -262,7 +262,7 @@ async function dibujar(){if(!map)return;
  if(!rutas.length)return;
  const comunes=rutas.length>1 && codigos.length===rutas.length && codigos.every(x=>x.size)
   ? [...codigos[0]].filter(c=>codigos.every(set=>set.has(c))).length : null;
- texto('estado',`${rutas.length} recorridos · ${total} paradas localizadas${falta?' · '+falta+' sin trazado':''}${parciales?' · '+parciales+' parcial(es) o candidato(s)':''}${fallos?' · '+fallos+' detalle(s) no pudieron cargarse':''}${comunes===null?'':' · '+comunes+' códigos de parada en común'}`);
+ texto('estado',`${rutas.length} recorridos · ${ubicaciones.size} paradas localizadas${total!==ubicaciones.size?' · '+total+' asociaciones con recorridos':''}${falta?' · '+falta+' sin trazado':''}${parciales?' · '+parciales+' parcial(es) o candidato(s)':''}${fallos?' · '+fallos+' detalle(s) no pudieron cargarse':''}${comunes===null?'':' · '+comunes+' códigos de parada en común'}`);
 }
 function dibujarLeyenda(){
  const lg=el('leyenda');lg.replaceChildren();
