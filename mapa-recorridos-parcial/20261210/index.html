@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#123956"><title>Mapa STM — Catálogo suburbano y departamental</title>
+<link rel="icon" href="../icon-192.png" type="image/png">
+<link rel="stylesheet" href="./leaflet.css">
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#163448;background:#edf3f6;--primary:#123956}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{display:flex;flex-direction:column}
+header{background:var(--primary);color:white;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header strong{font-size:1.12rem}header span{font-size:.81rem;opacity:.9}
+.warning{background:#fff0cf;color:#5b3d0c;padding:7px 12px;font-size:.8rem;font-weight:600;border-bottom:1px solid #f2d89b}
+nav{background:white;display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #c7d7dd;z-index:1003}
+nav button{flex-shrink:0}button,select,input{font:inherit}button{background:white;color:#143e56;border:1px solid #9fb8c7;border-radius:8px;padding:9px 10px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #047db6;outline-offset:1px}
+button[aria-pressed="true"]{background:#d4eef4;border-color:#167c9c;border-width:2px}
+nav button:first-child{background:#123956;color:white;font-weight:700}
+#carga{flex:1;text-align:right;font-size:.75rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#526576}
+main{display:flex;flex:1;min-height:0;position:relative}
+aside{width:350px;max-width:40vw;flex-shrink:0;background:#fff;border-right:1px solid #c7d7dd;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;z-index:901}
+aside.hidden{display:none}
+label{font-weight:650;font-size:.82rem;display:grid;gap:5px}input,select{width:100%;min-width:0;background:white;border:1px solid #9fb8c7;border-radius:7px;padding:9px;color:#183749}
+#cuenta{font-size:.8rem;color:#587085;margin:0}
+#resultados{display:grid;gap:7px}
+.resultado{width:100%;text-align:left;display:block;user-select:none;-webkit-user-select:none;touch-action:pan-y;padding:9px 10px;line-height:1.36;background:#fafdff}
+.resultado b,.resultado small{display:block}.resultado small{font-size:.75rem;color:#5d6e78;margin-top:2px}
+.resultado.enfasis{box-shadow:inset 5px 0 #b3630b;background:#ffedc7;border-color:#b3630b}
+.mapwrap{position:relative;flex:1;min-width:0}#mapa{height:100%;width:100%;background:#dfe8ec}
+#estado,#leyenda{position:absolute;z-index:450;left:10px;border:1px solid #ccdfe1;background:rgba(255,255,255,.96);border-radius:8px;padding:8px 10px;font-size:.76rem;max-width:min(94%,600px);box-shadow:0 2px 6px #0001}
+#aviso-seleccion:not(:empty){padding:8px 10px;background:#ffedbd;color:#422a12;border-radius:6px;font-size:.85rem}#estado{top:10px}#leyenda{bottom:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#leyenda button{font-size:.75rem;padding:5px 7px;border-width:2px}
+footer{padding:4px 11px;background:#e4edf0;color:#405767;font-size:.73rem}
+/* Use the effective view, not the viewport, for the layout. */
+header{justify-content:space-between;flex-wrap:nowrap}
+header .titulo{display:flex;align-items:baseline;gap:12px;min-width:0}
+.modos{display:flex;align-items:center;gap:6px;font-size:.78rem;white-space:nowrap}
+.modos select{width:auto;padding:5px 7px;min-height:32px}
+html[data-vista="android"] header{padding:5px 10px}
+html[data-vista="android"] header .titulo span{display:none}
+html[data-vista="android"] .modos select{min-height:40px}
+html[data-vista="android"] .warning{padding:5px 10px;font-size:.72rem}
+html[data-vista="android"] aside{position:absolute;inset:auto 0 0;width:100%;max-width:none;max-height:82%;border:1px solid #c7d7dd;border-radius:16px 16px 0 0;box-shadow:0 -3px 15px #0003;overscroll-behavior:contain;padding:12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))}
+html[data-vista="android"] #cerrar-filtros{display:block;align-self:flex-end;min-height:44px}
+#cerrar-filtros{display:none}
+html[data-vista="android"] nav{order:2;flex-wrap:wrap;padding:4px max(6px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));border-top:1px solid #c7d7dd;border-bottom:0}
+html[data-vista="android"] nav button{min-height:44px;font-size:.78rem;padding:7px}
+html[data-vista="android"] #carga{flex:1 1 100%;text-align:left;padding-inline:4px}
+html[data-vista="android"] #estado,html[data-vista="android"] #leyenda{max-width:94%;font-size:.7rem}
+html[data-vista="android"] #leyenda{max-height:88px;overflow:auto}
+html[data-vista="android"] footer{display:none}
+@media(max-width:520px){header .titulo span{display:none}html[data-vista="pc"] aside{width:44%;max-width:44%;padding:7px}html[data-vista="pc"] nav{flex-wrap:wrap}html[data-vista="pc"] #carga{flex-basis:100%;text-align:left}}
+@media(max-height:500px){header{padding:4px 8px}.warning{padding:3px 10px}nav{padding:4px}nav button{padding:6px 7px}}
+#compartir{background:#fff;color:#123956;font-weight:700;border:1px solid #bdd5e2;min-height:40px;padding:5px 10px;margin-left:6px}
+#ventana-enlace{width:min(90vw,460px);border:1px solid #acbdc7;border-radius:12px;padding:16px;color:#183241;background:#fff}
+#ventana-enlace::backdrop{background:#102f4680}
+#ventana-enlace h2{margin:9px 0;font-size:1.19rem}
+#ventana-enlace p{margin:.7rem 0}#ventana-enlace button{min-height:44px}
+#ventana-enlace input{width:100%;font-size:1rem;margin:.35rem 0 .65rem}
+.cerrar-enlace{float:right}.acciones-enlace{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><div class="titulo"><strong>Mapa STM</strong><span>Líneas suburbanas y departamentales · Vista previa</span></div><label class="modos">Vista<select id="modo-vista"><option value="auto">Auto</option><option value="android">Android</option><option value="pc">PC</option></select></label><button type="button" id="compartir">Compartir</button></header>
+<div class="warning">MAPA PARCIAL · Suburbanas y corredores documentados de Canelones. Los trazados parciales se marcan con línea discontinua.</div>
+<nav aria-label="Controles"><button type="button" id="alternar" aria-expanded="true" aria-controls="panel">☷ Líneas y filtros</button><button type="button" id="centrar">◎ Centrar</button><button type="button" id="limpiar">✕ Quitar</button><span id="carga" role="status">Cargando datos…</span></nav>
+<dialog id="ventana-enlace" aria-labelledby="titulo-enlace">
+<form method="dialog"><button class="cerrar-enlace" type="submit">Cerrar</button></form>
+<h2 id="titulo-enlace">Compartir el mapa</h2>
+<p>Este enlace abre el mapa parcial de consulta, sin iniciar sesión.</p>
+<label for="texto-enlace">Enlace de consulta</label><input id="texto-enlace" type="url" readonly>
+<div class="acciones-enlace"><button type="button" id="copiar-enlace">Copiar enlace</button><button type="button" id="enviar-enlace" hidden>Compartir por otra app</button></div>
+<p id="estado-enlace" aria-live="polite"></p>
+<a href="./fuentes.html">Fuentes, licencias y cobertura</a>
+</dialog>
+<main>
+<aside id="panel" aria-label="Líneas y filtros"><button type="button" id="cerrar-filtros">Cerrar filtros</button>
+<label>Buscar empresa, línea o destino<input type="search" id="buscar" placeholder="Ej.: COPSA, 710, Atlántida" autocomplete="off"></label>
+<label>Empresa<select id="empresa"><option value="">Todas las empresas</option></select></label>
+<label>Tipo<select id="tipo"><option value="">Todas las categorías</option><option value="suburbano_metropolitano">Suburbanas</option><option value="departamental_canelones">Departamentales Canelones</option></select></label>
+<label>Sentido<select id="sentido"><option value="">Todos los sentidos</option><option value="A">A</option><option value="B">B</option><option value="sin">No confirmado</option></select></label>
+<p id="cuenta">Esperando datos</p><p id="aviso-seleccion" role="status" aria-live="polite"></p><div id="resultados"></div>
+</aside>
+<section class="mapwrap" aria-label="Mapa de recorridos y paradas">
+<div id="mapa"></div><div id="estado" aria-live="polite">Seleccioná un recorrido en ☷ Líneas y filtros.</div>
+<div id="leyenda">Tocá un recorrido para mostrarlo. Mantenelo pulsado para destacarlo.</div>
+</section>
+</main>
+<footer>Vista informativa: MTOP y catálogos históricos. Algunos recorridos carecen de geometría o paradas. Consulta sin edición. Los datos no sustituyen la información oficial de cada operador. <a href="./fuentes.html">Fuentes y licencias</a>.</footer>
+<script src="./leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const compartir=el('ventana-enlace'), inputEnlace=el('texto-enlace'), estadoEnlace=el('estado-enlace');
+el('compartir').addEventListener('click',()=>{
+ const u=new URL(location.href);
+ u.hash='';u.search='';if(u.pathname.endsWith('/index.html'))u.pathname=u.pathname.slice(0,-10);
+ inputEnlace.value=u.href;estadoEnlace.textContent='';
+ el('enviar-enlace').hidden=typeof navigator.share!=='function';
+ compartir.showModal();
+});
+el('copiar-enlace').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(inputEnlace.value);estadoEnlace.textContent='Enlace copiado.'}
+ catch(e){inputEnlace.focus();inputEnlace.select();estadoEnlace.textContent='Seleccioné el enlace. Copialo desde tu navegador.'}
+});
+el('enviar-enlace').addEventListener('click',async()=>{
+ try{await navigator.share({title:'Mapa STM · consulta parcial',url:inputEnlace.value});}catch(e){if(e.name!=='AbortError')estadoEnlace.textContent='Usá Copiar enlace para compartirlo.'}
+});
+
+let catalogo=[],seleccion=[],prioritario='',map=null,capas=[],limite=130,empresaTotal=0,renderId=0,cache=new Map(),colores=['#db3c36','#1462cc','#068c60'];
+const normal=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+function texto(id,s){el(id).textContent=s}
+function sidebar(open){el('panel').classList.toggle('hidden',!open);el('alternar').setAttribute('aria-expanded',String(open));if(map)setTimeout(()=>map.invalidateSize({pan:false}),80)}
+el('alternar').addEventListener('click',()=>sidebar(el('panel').classList.contains('hidden')));
+el('centrar').addEventListener('click',()=>map?.setView([-34.76,-56.08],10));
+el('limpiar').addEventListener('click',()=>{seleccion=[];prioritario='';dibujar();resultados()});
+for(const id of ['buscar','empresa','tipo','sentido'])el(id).addEventListener('input',()=>{limite=130;resultados()});
+function inicarMapa(){if(typeof L==='undefined'){texto('carga','No se cargó la biblioteca del mapa');return;}
+ map=L.map('mapa',{preferCanvas:true}).setView([-34.76,-56.08],10);
+ map.attributionControl.addAttribution('<a href="https://www.openstreetmap.org/copyright">© colaboradores de OpenStreetMap (ODbL)</a>');
+ 
+ map.attributionControl.addAttribution('<span id="plano-base">Red vial simplificada</span>');
+ map.createPane('red-vial');map.getPane('red-vial').style.zIndex=350;
+ const fondo=L.canvas({padding:.15,pane:'red-vial'});
+ fetch('./base-vial-odbl.stm').then(async r=>{
+   if(!r.ok)throw Error('No se pudo obtener el plano');
+   return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+ }).then(data=>{
+  if(!Array.isArray(data.features)||!data.features.length)throw Error('Plano inválido');
+  L.geoJSON(data,{renderer:fondo,interactive:false,style:x=>{
+   const k=x.properties.clase;
+   return {weight:k===3?2:k===2?1.35:1,color:k===0?'#6aa9c6':k===3?'#989483':'#bebabb',opacity:k===3?.85:.65};
+  }}).addTo(map).bringToBack();
+  document.documentElement.dataset.baseVial='lista';
+ }).catch(()=>{document.documentElement.dataset.baseVial='no-disponible';const label=document.getElementById('plano-base');if(label)label.textContent='Plano base no disponible';});
+ setTimeout(()=>map?.invalidateSize({pan:false}),150);
+}
+const esDispositivoMovil=navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/MacIntel/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+const vistaClave='mapa-stm-vista-publica';
+const vistaPermitida=v=>['auto','android','pc'].includes(v);
+let preferenciaVista='auto';
+try{const v=localStorage.getItem(vistaClave);if(vistaPermitida(v))preferenciaVista=v}catch{}
+const vistaActiva=()=>preferenciaVista==='auto'?(esDispositivoMovil?'android':'pc'):preferenciaVista;
+function actualizarVista(){
+ const vista=vistaActiva(),raiz=document.documentElement;
+ el('modo-vista').value=preferenciaVista;
+ if(raiz.dataset.vista===vista)return;
+ raiz.dataset.vista=vista;
+ sidebar(vista==='pc');
+}
+el('modo-vista').addEventListener('change',e=>{
+ if(!vistaPermitida(e.target.value))return;
+ preferenciaVista=e.target.value;
+ try{localStorage.setItem(vistaClave,preferenciaVista)}catch{}
+ actualizarVista();
+});
+el('cerrar-filtros').addEventListener('click',()=>{sidebar(false);el('alternar').focus()});
+el('panel').addEventListener('keydown',e=>{if(e.key==='Escape'&&vistaActiva()==='android'){sidebar(false);el('alternar').focus()}});
+actualizarVista();
+function cerrarEnMovil(){if(vistaActiva()==='android')sidebar(false)}
+function opciones(){for(const [name,field,caption] of [['empresa','empresa','Todas las empresas']]){
+ const node=el(name),previous=node.value;
+ node.replaceChildren(new Option(caption,''));
+ [...new Set(catalogo.map(r=>r[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).forEach(v=>node.add(new Option(v,v)));
+ node.value=previous;
+}}
+function resultados(){const busc=normal(el('buscar').value.trim()),empresa=el('empresa').value,tipo=el('tipo').value,sentido=el('sentido').value;
+ const found=catalogo.filter(r=>(!empresa||r.empresa===empresa)&&(!tipo||r.tipo===tipo)&&(!sentido||(r.sentido||'sin')===sentido)&&(!busc||normal([r.empresa,r.linea,r.destino,r.variante].join(' ')).includes(busc)));
+ texto('cuenta',`${found.length} recorridos encontrados · ${catalogo.length} en el catálogo · ${empresaTotal} empresas`);
+ const fragment=document.createDocumentFragment();
+ for(const r of found.slice(0,limite)){
+  const button=document.createElement('button');button.className='resultado';button.type='button';button.setAttribute('aria-pressed',String(seleccion.some(x=>x.id===r.id)));
+  if(prioritario===r.id)button.classList.add('enfasis');
+  const b=document.createElement('b');b.textContent=`${r.empresa} · ${r.linea}`;
+  const s=document.createElement('small');
+  s.textContent=`${r.variante} · ${r.fuente} · ${r.paradas_n? r.paradas_n+' paradas localizadas':'Sin paradas localizadas'}`;
+  button.append(b,s);
+  let timer=null,long=false,x=0,y=0;
+  button.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;long=false;x=e.clientX;y=e.clientY;clearTimeout(timer);
+   timer=setTimeout(()=>{long=true;if(!seleccion.some(v=>v.id===r.id)&&!elegir(r,false))return;prioritario=prioritario===r.id?'':r.id;dibujar();resultados();cerrarEnMovil()},550);
+  });
+  button.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>12)clearTimeout(timer)});
+  for(const n of ['pointerup','pointercancel','pointerleave'])button.addEventListener(n,()=>clearTimeout(timer));
+  button.addEventListener('contextmenu',e=>e.preventDefault());
+  button.addEventListener('click',e=>{if(long){long=false;e.preventDefault();return}elegir(r,true)});
+  fragment.append(button);
+ }
+ const node=el('resultados');node.replaceChildren(fragment);
+ if(found.length>limite){const p=document.createElement('button');p.type='button';p.textContent='Mostrar más recorridos';p.addEventListener('click',()=>{limite+=130;resultados();node.children[limite-130]?.focus()});node.append(p)}
+}
+function elegir(r,close){if(seleccion.some(x=>x.id===r.id)){seleccion=seleccion.filter(x=>x.id!==r.id);if(prioritario===r.id)prioritario=''}
+ else {if(seleccion.length>=3){texto('aviso-seleccion','Ya hay tres recorridos. Quitá uno para agregar otro.');return false}seleccion.push(r)}
+ texto('aviso-seleccion','');resultados();dibujar();if(close)cerrarEnMovil();return true;}
+function crearPopup(text){const d=document.createElement('span');d.textContent=text;return d}
+const paquetes=new Map(),hash64=/^[a-f0-9]{64}$/;
+async function digest(bytes){
+ if(!crypto.subtle)throw Error('Se necesita HTTPS para verificar los recorridos');
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+}
+function pedirPaquete(k){
+ if(!hash64.test(k))return Promise.reject(Error('Paquete inválido'));
+ if(paquetes.has(k)){const p=paquetes.get(k);paquetes.delete(k);paquetes.set(k,p);return p;}
+ const p=fetch('./recorridos/'+k+'.stm').then(async r=>{
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const bytes=await r.arrayBuffer();
+  if(bytes.byteLength>400000||await digest(bytes)!==k)throw Error('Integridad del paquete');
+  const flujo=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const texto=await new Response(flujo).text();
+  const detalle=new Map();
+  for(const linea of texto.split('\n')){
+   if(!linea)continue;
+   const llave=linea.slice(0,64);
+   if(linea[64]!==' '||!hash64.test(llave)||detalle.has(llave))throw Error('Índice de paquete inválido');
+   detalle.set(llave,linea.slice(65));
+  }
+  return detalle;
+ }).catch(e=>{if(paquetes.get(k)===p)paquetes.delete(k);throw e;});
+ paquetes.set(k,p);
+ while(paquetes.size>8)paquetes.delete(paquetes.keys().next().value);
+ return p;
+}
+function pedirDetalle(r){
+ const k=r.detalle;
+ if(!hash64.test(k))return Promise.reject(Error('Versión de datos inválida'));
+ if(cache.has(k)){const p=cache.get(k);cache.delete(k);cache.set(k,p);return p}
+ const p=pedirPaquete(r.paquete).then(async m=>{
+   const raw=m.get(k);
+   if(!raw||await digest(new TextEncoder().encode(raw))!==k)throw Error('Integridad del recorrido');
+   const d=JSON.parse(raw);
+   if(!Array.isArray(d.tramos)||!Array.isArray(d.paradas))throw Error('Detalle inválido');
+   return d;
+ }).catch(e=>{if(cache.get(k)===p)cache.delete(k);throw e});
+ cache.set(k,p);while(cache.size>32)cache.delete(cache.keys().next().value);return p;
+}
+async function dibujar(){if(!map)return;
+ const id=++renderId, rutas=[...seleccion];
+ dibujarLeyenda();
+ for(const c of capas)map.removeLayer(c);capas=[];
+ texto('estado',rutas.length?'Cargando recorridos…':'Elegí hasta tres recorridos para compararlos.');
+ const detalles=await Promise.allSettled(rutas.map(pedirDetalle));if(id!==renderId)return;
+ const limites=L.latLngBounds([]);let total=0,falta=0,fallos=0,parciales=0;const codigos=[];
+ rutas.forEach((r,i)=>{
+  if(detalles[i].status!=='fulfilled'){fallos++;return}
+  const {tramos,paradas}=detalles[i].value;
+  const enfocado=!prioritario||prioritario===r.id, parcial=/parcial|candidat/i.test(r.fuente);
+  if(tramos.length===0)falta++; else if(parcial)parciales++;
+  for(const tramo of tramos){
+   const line=L.polyline(tramo,{color:colores[i],weight:enfocado?6:3,opacity:enfocado?1:.25,dashArray:parcial?'7 7':null}).addTo(map);
+   line.bindPopup(crearPopup(`${r.empresa} ${r.linea} · ${r.variante} · ${r.fuente}`));capas.push(line);
+   if(enfocado)limites.extend(line.getBounds());
+  }
+  total+=paradas.length;
+  codigos.push(new Set(paradas.map(p=>p.codigo)));
+  for(const p of paradas){const punto=[p.lat,p.lon];
+   const m=L.circleMarker(punto,{radius:enfocado?4.8:3,color:colores[i],weight:1.4,fillColor:'#fff',fillOpacity:enfocado?.95:.3}).addTo(map);
+   m.bindPopup(crearPopup(`${r.linea} · ${p.orden}. ${p.nombre} · ${p.codigo} · Secuencia: ${p.fuente}${p.ubicacion?' · Ubicación: '+p.ubicacion:''}`));capas.push(m);
+   if(enfocado)limites.extend(punto);
+  }
+ });
+ if(limites.isValid())map.fitBounds(limites,{padding:[27,32],maxZoom:13});
+ if(!rutas.length)return;
+ const comunes=rutas.length>1 && codigos.length===rutas.length && codigos.every(x=>x.size)
+  ? [...codigos[0]].filter(c=>codigos.every(set=>set.has(c))).length : null;
+ texto('estado',`${rutas.length} recorridos · ${total} paradas localizadas${falta?' · '+falta+' sin trazado':''}${parciales?' · '+parciales+' parcial(es) o candidato(s)':''}${fallos?' · '+fallos+' detalle(s) no pudieron cargarse':''}${comunes===null?'':' · '+comunes+' códigos de parada en común'}`);
+}
+function dibujarLeyenda(){
+ const lg=el('leyenda');lg.replaceChildren();
+ if(!seleccion.length){lg.textContent='Tocá un recorrido para verlo. Podés comparar tres. Mantenelo pulsado para destacarlo.';return;}
+ seleccion.forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.textContent=`${i+1}. ${r.empresa} ${r.linea}${prioritario===r.id?' ★':''}`;b.style.borderColor=colores[i];b.setAttribute('aria-pressed',String(prioritario===r.id));
+ b.title='Destacar este recorrido';b.addEventListener('click',()=>{prioritario=prioritario===r.id?'':r.id;dibujar();resultados()});lg.append(b)})
+}
+async function iniciar(){inicarMapa();if(!map)return;
+ try{const response=await fetch('./datos.json');if(!response.ok)throw Error(`HTTP ${response.status}`);
+ const datos=await response.json();if(datos.tipo!=='CATALOGO_PUBLICO_STM'||!Array.isArray(datos.recorridos))throw Error('Formato no esperado');
+ catalogo=datos.recorridos.filter(r=>r&&['suburbano_metropolitano','departamental_canelones'].includes(r.tipo));
+ empresaTotal=new Set(catalogo.map(r=>r.empresa)).size; opciones();resultados();texto('carga',`${catalogo.length} recorridos · ${empresaTotal} empresas`);texto('estado','Elegí una empresa y un recorrido desde ☷ Líneas y filtros. Si no hay trazado, se indicará expresamente.');
+ }catch(e){texto('carga','No se pudieron cargar los datos');texto('estado',`Error al cargar catálogo: ${e.message}`)}
+}
+iniciar();
+</script>
+</body>
+</html>
