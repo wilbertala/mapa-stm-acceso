@@ -32,16 +32,34 @@ label{font-weight:650;font-size:.82rem;display:grid;gap:5px}input,select{width:1
 #estado{top:10px}#leyenda{bottom:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #leyenda button{font-size:.75rem;padding:5px 7px;border-width:2px}
 footer{padding:4px 11px;background:#e4edf0;color:#405767;font-size:.73rem}
-@media(max-width:740px){header{padding:7px 10px}header span{display:none}.warning{padding:6px 10px;font-size:.72rem}aside{position:absolute;top:0;bottom:0;left:0;width:min(89vw,350px);max-width:none;box-shadow:3px 1px 14px #0003}nav{padding:6px;gap:4px}nav button{font-size:.78rem;padding:10px 7px}#carga{font-size:.67rem}#estado,#leyenda{max-width:94%;font-size:.7rem}#leyenda{max-height:88px;overflow:auto}}
+/* Use the effective view, not the viewport, for the layout. */
+header{justify-content:space-between;flex-wrap:nowrap}
+header .titulo{display:flex;align-items:baseline;gap:12px;min-width:0}
+.modos{display:flex;align-items:center;gap:6px;font-size:.78rem;white-space:nowrap}
+.modos select{width:auto;padding:5px 7px;min-height:32px}
+html[data-vista="android"] header{padding:5px 10px}
+html[data-vista="android"] header .titulo span{display:none}
+html[data-vista="android"] .modos select{min-height:40px}
+html[data-vista="android"] .warning{padding:5px 10px;font-size:.72rem}
+html[data-vista="android"] aside{position:absolute;inset:auto 0 0;width:100%;max-width:none;max-height:82%;border:1px solid #c7d7dd;border-radius:16px 16px 0 0;box-shadow:0 -3px 15px #0003;overscroll-behavior:contain;padding:12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left))}
+html[data-vista="android"] #cerrar-filtros{display:block;align-self:flex-end;min-height:44px}
+#cerrar-filtros{display:none}
+html[data-vista="android"] nav{order:2;flex-wrap:wrap;padding:4px max(6px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));border-top:1px solid #c7d7dd;border-bottom:0}
+html[data-vista="android"] nav button{min-height:44px;font-size:.78rem;padding:7px}
+html[data-vista="android"] #carga{flex:1 1 100%;text-align:left;padding-inline:4px}
+html[data-vista="android"] #estado,html[data-vista="android"] #leyenda{max-width:94%;font-size:.7rem}
+html[data-vista="android"] #leyenda{max-height:88px;overflow:auto}
+html[data-vista="android"] footer{display:none}
+@media(max-width:520px){header .titulo span{display:none}html[data-vista="pc"] aside{width:44%;max-width:44%;padding:7px}html[data-vista="pc"] nav{flex-wrap:wrap}html[data-vista="pc"] #carga{flex-basis:100%;text-align:left}}
 @media(max-height:500px){header{padding:4px 8px}.warning{padding:3px 10px}nav{padding:4px}nav button{padding:6px 7px}}
 </style>
 </head>
 <body>
-<header><strong>Mapa STM</strong><span>Líneas suburbanas y departamentales · Vista previa</span></header>
+<header><div class="titulo"><strong>Mapa STM</strong><span>Líneas suburbanas y departamentales · Vista previa</span></div><label class="modos">Vista<select id="modo-vista"><option value="auto">Auto</option><option value="android">Android</option><option value="pc">PC</option></select></label></header>
 <div class="warning">CATÁLOGO HISTÓRICO · 15 empresas suburbanas, departamentales y regionales. Las rutas pueden no estar vigentes. No permite editar.</div>
 <nav aria-label="Controles"><button type="button" id="alternar" aria-expanded="true" aria-controls="panel">☷ Líneas y filtros</button><button type="button" id="centrar">◎ Centrar</button><button type="button" id="limpiar">✕ Quitar</button><span id="carga" role="status">Cargando datos…</span></nav>
 <main>
-<aside id="panel">
+<aside id="panel" aria-label="Líneas y filtros"><button type="button" id="cerrar-filtros">Cerrar filtros</button>
 <label>Buscar empresa, línea o destino<input type="search" id="buscar" placeholder="Ej.: COPSA, 710, Atlántida" autocomplete="off"></label>
 <label>Empresa<select id="empresa"><option value="">Todas las empresas</option></select></label>
 <label>Tipo<select id="tipo"><option value="">Todas las categorías</option><option value="departamental_regional">Departamentales y regionales</option><option value="suburbano_metropolitano">Suburbanas</option><option value="departamental_canelones">Departamentales Canelones</option><option value="regional_san_jose">Regionales San José</option></select></label>
@@ -61,7 +79,7 @@ const el=id=>document.getElementById(id);
 let catalogo=[],seleccion=[],prioritario='',map=null,capas=[],mostradas=[],colores=['#db3c36','#1462cc','#068c60'];
 const normal=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
 function texto(id,s){el(id).textContent=s}
-function sidebar(open){el('panel').classList.toggle('hidden',!open);el('alternar').setAttribute('aria-expanded',String(open));if(map)setTimeout(()=>map.invalidateSize(),80)}
+function sidebar(open){el('panel').classList.toggle('hidden',!open);el('alternar').setAttribute('aria-expanded',String(open));if(map)setTimeout(()=>map.invalidateSize({pan:false}),80)}
 el('alternar').addEventListener('click',()=>sidebar(el('panel').classList.contains('hidden')));
 el('centrar').addEventListener('click',()=>map?.setView([-34.76,-56.08],10));
 el('limpiar').addEventListener('click',()=>{seleccion=[];prioritario='';dibujar();resultados()});
@@ -71,7 +89,29 @@ function inicarMapa(){if(typeof L==='undefined'){texto('carga','No se cargó la 
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(map);
  setTimeout(()=>map?.invalidateSize({pan:false}),150);
 }
-function cerrarEnMovil(){if(matchMedia('(max-width:740px)').matches)sidebar(false)}
+const esDispositivoMovil=navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/MacIntel/.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+const vistaClave='mapa-stm-vista-publica';
+const vistaPermitida=v=>['auto','android','pc'].includes(v);
+let preferenciaVista='auto';
+try{const v=localStorage.getItem(vistaClave);if(vistaPermitida(v))preferenciaVista=v}catch{}
+const vistaActiva=()=>preferenciaVista==='auto'?(esDispositivoMovil?'android':'pc'):preferenciaVista;
+function actualizarVista(){
+ const vista=vistaActiva(),raiz=document.documentElement;
+ el('modo-vista').value=preferenciaVista;
+ if(raiz.dataset.vista===vista)return;
+ raiz.dataset.vista=vista;
+ sidebar(vista==='pc');
+}
+el('modo-vista').addEventListener('change',e=>{
+ if(!vistaPermitida(e.target.value))return;
+ preferenciaVista=e.target.value;
+ try{localStorage.setItem(vistaClave,preferenciaVista)}catch{}
+ actualizarVista();
+});
+el('cerrar-filtros').addEventListener('click',()=>{sidebar(false);el('alternar').focus()});
+el('panel').addEventListener('keydown',e=>{if(e.key==='Escape'&&vistaActiva()==='android'){sidebar(false);el('alternar').focus()}});
+actualizarVista();
+function cerrarEnMovil(){if(vistaActiva()==='android')sidebar(false)}
 function opciones(){for(const [name,field,caption] of [['empresa','empresa','Todas las empresas'],['sentido','sentido','Todos los sentidos']]){
  const node=el(name),previous=node.value;
  node.replaceChildren(new Option(caption,''));
