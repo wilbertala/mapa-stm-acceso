@@ -254,7 +254,7 @@ async function dibujar(){if(!map)return;
   codigos.push(new Set(paradas.map(p=>p.codigo)));
   for(const p of paradas){const punto=[p.lat,p.lon];
    const m=L.circleMarker(punto,{radius:enfocado?4.8:3,color:colores[i],weight:1.4,fillColor:'#fff',fillOpacity:enfocado?.95:.3}).addTo(map);
-   m.bindPopup(crearPopup(`${r.linea} · ${p.orden}. ${p.nombre} · ${p.codigo} · Secuencia: ${p.fuente}${p.ubicacion?' · Ubicación: '+p.ubicacion:''}`));capas.push(m);
+   m.bindPopup(crearPopup(`${r.linea} · ${Number.isInteger(p.orden)?p.orden+'. ':''}${p.nombre} · ${p.codigo} · ${Number.isInteger(p.orden)?'Secuencia: '+p.fuente:p.fuente}${p.ubicacion?' · Ubicación: '+p.ubicacion:''}`));capas.push(m);
    if(enfocado)limites.extend(punto);
   }
  });
